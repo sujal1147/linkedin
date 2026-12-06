@@ -32,8 +32,16 @@ function getApiKey() {
   return localStorage.getItem(STORAGE_KEYS.apiKey) || "";
 }
 
+const DEPRECATED_MODELS = new Set([
+  "gemini-2.5-flash",
+  "gemini-2.5-pro",
+  "gemini-2.0-flash",
+]);
+
 function getModel() {
-  return localStorage.getItem(STORAGE_KEYS.model) || "gemini-2.5-flash";
+  const saved = localStorage.getItem(STORAGE_KEYS.model);
+  if (saved && !DEPRECATED_MODELS.has(saved)) return saved;
+  return "gemini-flash-latest";
 }
 
 function getProfile() {
@@ -67,7 +75,53 @@ function updateKeyBadge() {
   }
 }
 
-async function callGemini(prompt, { jsonMode = false } = {}) {
+async function loadAvailableModels(forceAutoPick = false) {
+  const proxyUrl = getProxyUrl();
+  const apiKey = getApiKey();
+  if (!proxyUrl && !apiKey) return [];
+
+  const listUrl = proxyUrl
+    ? `${proxyUrl.replace(/\/$/, "")}/models`
+    : `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`;
+
+  try {
+    const res = await fetch(listUrl);
+    const data = await res.json();
+    const models = (data.models || [])
+      .filter((m) => (m.supportedGenerationMethods || []).includes("generateContent"))
+      .map((m) => m.name.replace(/^models\//, ""))
+      .filter((name) => name.includes("gemini"));
+
+    if (!models.length) return [];
+
+    const select = $("model-select");
+    select.innerHTML = "";
+    models.forEach((id) => {
+      const opt = document.createElement("option");
+      opt.value = id;
+      opt.textContent = id;
+      select.appendChild(opt);
+    });
+
+    const current = getModel();
+    let chosen = models.includes(current) && !forceAutoPick ? current : null;
+    if (!chosen) {
+      chosen =
+        models.find((id) => id === "gemini-flash-latest") ||
+        models.find((id) => id.includes("flash") && !id.includes("lite") && !id.includes("image")) ||
+        models.find((id) => id.includes("flash")) ||
+        models[0];
+      localStorage.setItem(STORAGE_KEYS.model, chosen);
+    }
+    select.value = chosen;
+    updateKeyBadge();
+    return models;
+  } catch {
+    return [];
+  }
+}
+
+async function callGemini(prompt, { jsonMode = false, _retried = false } = {}) {
   const proxyUrl = getProxyUrl();
   const apiKey = getApiKey();
   if (!proxyUrl && !apiKey) {
@@ -106,6 +160,12 @@ async function callGemini(prompt, { jsonMode = false } = {}) {
   const data = await res.json();
   if (!res.ok) {
     const errMsg = data?.error?.message || `HTTP ${res.status}`;
+    if (!_retried && (res.status === 404 || /no longer available|not found|deprecated/i.test(errMsg))) {
+      const models = await loadAvailableModels(true);
+      if (models.length) {
+        return callGemini(prompt, { jsonMode, _retried: true });
+      }
+    }
     throw new Error(`Gemini API error: ${errMsg}`);
   }
 
@@ -484,3 +544,4 @@ $("model-select").value = getModel();
 updateKeyBadge();
 renderProfile();
 renderCalendar();
+loadAvailableModels();

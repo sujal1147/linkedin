@@ -22,9 +22,27 @@ export default {
   async fetch(request, env) {
     const origin = request.headers.get("Origin") || "";
     const headers = corsHeaders(origin);
+    const url = new URL(request.url);
 
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers });
+    }
+
+    if (request.method === "GET" && url.pathname === "/models") {
+      if (!env.GEMINI_API_KEY) {
+        return new Response(
+          JSON.stringify({ error: { message: "GEMINI_API_KEY is not set." } }),
+          { status: 500, headers: { ...headers, "Content-Type": "application/json" } }
+        );
+      }
+      const listResp = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(env.GEMINI_API_KEY)}`
+      );
+      const text = await listResp.text();
+      return new Response(text, {
+        status: listResp.status,
+        headers: { ...headers, "Content-Type": "application/json" },
+      });
     }
 
     if (request.method === "GET") {
@@ -46,7 +64,14 @@ export default {
     }
 
     const body = await request.json();
-    const model = body.model || "gemini-2.5-flash";
+    const model = (body.model || "").replace(/^models\//, "");
+    if (!model) {
+      return new Response(
+        JSON.stringify({ error: { message: "Model name is required." } }),
+        { status: 400, headers: { ...headers, "Content-Type": "application/json" } }
+      );
+    }
+
     const upstreamUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(env.GEMINI_API_KEY)}`;
 
     const upstreamPayload = {
