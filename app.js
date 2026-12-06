@@ -1,4 +1,4 @@
-const DEFAULT_PROXY_URL = "";
+const DEFAULT_PROXY_URL = "https://linkedin-agent.sujalvarshney9.workers.dev";
 
 const STORAGE_KEYS = {
   proxyUrl: "sujal_li_proxy_url",
