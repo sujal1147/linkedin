@@ -55,7 +55,7 @@ function updateKeyBadge() {
     badge.textContent = getModel();
     badge.className = "badge badge-ok";
   } else {
-    badge.textContent = "No API Key";
+    badge.textContent = "Add API Key";
     badge.className = "badge badge-warn";
   }
 }
@@ -191,6 +191,11 @@ Return ONLY valid JSON matching the exact keys of Current Profile JSON, updating
 }
 
 // Event Listeners
+$("key-status").addEventListener("click", () => {
+  switchTab("settings");
+  $("api-key-input").focus();
+});
+
 document.querySelectorAll(".nav-btn").forEach((btn) => {
   btn.addEventListener("click", () => switchTab(btn.dataset.tab));
 });
