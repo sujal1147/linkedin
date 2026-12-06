@@ -150,10 +150,14 @@
     <!-- SETTINGS & PROFILE TAB -->
     <section id="tab-settings" class="tab-panel">
       <div class="card">
-        <h2>Gemini API Settings</h2>
-        <p class="muted">Your key is saved only on this device (never stored on GitHub).</p>
-        <label for="api-key-input">Gemini API Key</label>
-        <input id="api-key-input" type="password" placeholder="Paste your Gemini API key..." />
+        <h2>Connection Settings</h2>
+        <p class="muted">Use your Cloudflare Worker URL (recommended — keeps your API key 100% hidden) or a local Gemini API key.</p>
+
+        <label for="proxy-url-input">Cloudflare Worker URL</label>
+        <input id="proxy-url-input" type="text" placeholder="https://linkedin-agent.yourname.workers.dev" />
+
+        <label for="api-key-input">Or Direct Gemini API Key (optional fallback)</label>
+        <input id="api-key-input" type="password" placeholder="Only needed if not using Cloudflare Worker..." />
 
         <label for="model-select">Model</label>
         <select id="model-select">

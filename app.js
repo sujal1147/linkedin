@@ -1,4 +1,7 @@
+const DEFAULT_PROXY_URL = "";
+
 const STORAGE_KEYS = {
+  proxyUrl: "sujal_li_proxy_url",
   apiKey: "sujal_li_api_key",
   model: "sujal_li_model",
   profile: "sujal_li_profile",
@@ -19,6 +22,10 @@ function showToast(msg) {
   el.classList.remove("hidden");
   clearTimeout(showToast._timer);
   showToast._timer = setTimeout(() => el.classList.add("hidden"), 2400);
+}
+
+function getProxyUrl() {
+  return (localStorage.getItem(STORAGE_KEYS.proxyUrl) || DEFAULT_PROXY_URL).trim();
 }
 
 function getApiKey() {
@@ -51,26 +58,30 @@ function saveCalendar(items) {
 
 function updateKeyBadge() {
   const badge = $("key-status");
-  if (getApiKey()) {
+  if (getProxyUrl() || getApiKey()) {
     badge.textContent = getModel();
     badge.className = "badge badge-ok";
   } else {
-    badge.textContent = "Add API Key";
+    badge.textContent = "Connect";
     badge.className = "badge badge-warn";
   }
 }
 
 async function callGemini(prompt, { jsonMode = false } = {}) {
+  const proxyUrl = getProxyUrl();
   const apiKey = getApiKey();
-  if (!apiKey) {
+  if (!proxyUrl && !apiKey) {
     switchTab("settings");
-    throw new Error("Please paste and save your Gemini API key in Profile & Settings first.");
+    throw new Error("Add your Cloudflare Worker URL (or Gemini API key) in Profile first.");
   }
 
   const model = getModel();
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const url = proxyUrl
+    ? proxyUrl
+    : `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
   const body = {
+    ...(proxyUrl ? { model } : {}),
     system_instruction: {
       parts: [{ text: window.SUJAL_SYSTEM_INSTRUCTION }],
     },
@@ -193,7 +204,7 @@ Return ONLY valid JSON matching the exact keys of Current Profile JSON, updating
 // Event Listeners
 $("key-status").addEventListener("click", () => {
   switchTab("settings");
-  $("api-key-input").focus();
+  $("proxy-url-input").focus();
 });
 
 document.querySelectorAll(".nav-btn").forEach((btn) => {
@@ -405,8 +416,11 @@ $("calendar-list").addEventListener("click", async (e) => {
 });
 
 $("btn-save-settings").addEventListener("click", () => {
+  const proxyUrl = $("proxy-url-input").value.trim();
   const key = $("api-key-input").value.trim();
   const model = $("model-select").value;
+  if (proxyUrl) localStorage.setItem(STORAGE_KEYS.proxyUrl, proxyUrl);
+  else localStorage.removeItem(STORAGE_KEYS.proxyUrl);
   if (key) localStorage.setItem(STORAGE_KEYS.apiKey, key);
   localStorage.setItem(STORAGE_KEYS.model, model);
   updateKeyBadge();
@@ -415,7 +429,9 @@ $("btn-save-settings").addEventListener("click", () => {
 });
 
 $("btn-test-key").addEventListener("click", async () => {
+  const proxyUrl = $("proxy-url-input").value.trim();
   const key = $("api-key-input").value.trim();
+  if (proxyUrl) localStorage.setItem(STORAGE_KEYS.proxyUrl, proxyUrl);
   if (key) localStorage.setItem(STORAGE_KEYS.apiKey, key);
   localStorage.setItem(STORAGE_KEYS.model, $("model-select").value);
   updateKeyBadge();
@@ -462,6 +478,7 @@ $("btn-export-data").addEventListener("click", () => {
 });
 
 // Init
+$("proxy-url-input").value = getProxyUrl();
 $("api-key-input").value = getApiKey();
 $("model-select").value = getModel();
 updateKeyBadge();
