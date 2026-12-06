@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>Sujal's LinkedIn AI Agent</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div>
+        <h1>LinkedIn AI Agent</h1>
+        <p class="subtitle">Sujal Varshney · IIMB BBA DBE</p>
+      </div>
+      <span id="key-status" class="badge badge-warn">No API Key</span>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- POST TAB -->
+    <section id="tab-post" class="tab-panel active">
+      <div class="card">
+        <h2>Write a Post</h2>
+        <label for="post-idea">Idea, experience, or notes</label>
+        <textarea id="post-idea" rows="4" placeholder="e.g., Built an n8n workflow today that broke twice before working..."></textarea>
+
+        <div class="row">
+          <div class="col">
+            <label for="post-category">Category</label>
+            <select id="post-category">
+              <option value="AI & Automation">AI & Automation</option>
+              <option value="Marketing & Branding">Marketing & Branding</option>
+              <option value="College & IIMB DBE">College & IIMB DBE</option>
+              <option value="Startup & Business">Startup & Business</option>
+              <option value="Case Competitions">Case Competitions</option>
+              <option value="Student Humour / Observation">Student Humour / Observation</option>
+            </select>
+          </div>
+          <div class="col">
+            <label for="post-audience">Audience (optional)</label>
+            <input id="post-audience" type="text" placeholder="e.g., students, founders" />
+          </div>
+        </div>
+
+        <button id="btn-generate-post" class="btn btn-primary">Generate Post</button>
+      </div>
+
+      <div id="post-output-card" class="card hidden">
+        <div class="card-head">
+          <h3>Draft (Edit freely)</h3>
+          <span id="post-char-count" class="muted">0 chars</span>
+        </div>
+        <textarea id="post-output" rows="10"></textarea>
+        <div class="actions">
+          <button id="btn-copy-post" class="btn btn-secondary">Copy</button>
+          <button id="btn-save-calendar" class="btn btn-secondary">Save to Calendar</button>
+          <button id="btn-learn-post-edit" class="btn btn-outline">Save Edit &amp; Learn</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- COMMENT TAB -->
+    <section id="tab-comment" class="tab-panel">
+      <div class="card">
+        <h2>Comment Generator</h2>
+        <label for="comment-post-text">Paste the LinkedIn post</label>
+        <textarea id="comment-post-text" rows="5" placeholder="Paste the post you want to comment on..."></textarea>
+
+        <div class="row">
+          <div class="col">
+            <label for="comment-author">Author (optional)</label>
+            <input id="comment-author" type="text" placeholder="e.g., Founder at X" />
+          </div>
+          <div class="col">
+            <label for="comment-rel">Relationship (optional)</label>
+            <input id="comment-rel" type="text" placeholder="e.g., senior, peer, founder" />
+          </div>
+        </div>
+
+        <label class="checkbox-row">
+          <input id="comment-alts" type="checkbox" />
+          <span>Give 2 alternatives as well</span>
+        </label>
+
+        <button id="btn-generate-comment" class="btn btn-primary">Generate Comment</button>
+      </div>
+
+      <div id="comment-output-card" class="card hidden">
+        <div class="card-head">
+          <h3>Suggested Comment</h3>
+        </div>
+        <textarea id="comment-output" rows="5"></textarea>
+        <div class="actions">
+          <button id="btn-copy-comment" class="btn btn-secondary">Copy</button>
+          <button id="btn-learn-comment-edit" class="btn btn-outline">Save Edit &amp; Learn</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- REPLY TAB -->
+    <section id="tab-reply" class="tab-panel">
+      <div class="card">
+        <h2>Reply to a Comment</h2>
+        <label for="reply-comment-text">Their comment on your post</label>
+        <textarea id="reply-comment-text" rows="3" placeholder="Paste the comment someone left on your post..."></textarea>
+
+        <label for="reply-post-context">Your post context (optional)</label>
+        <input id="reply-post-context" type="text" placeholder="e.g., My retro pixel-art portfolio post" />
+
+        <div class="row">
+          <div class="col">
+            <label for="reply-commenter">Commenter (optional)</label>
+            <input id="reply-commenter" type="text" placeholder="Name or role" />
+          </div>
+          <div class="col">
+            <label for="reply-rel">Relationship (optional)</label>
+            <input id="reply-rel" type="text" placeholder="e.g., friend, recruiter" />
+          </div>
+        </div>
+
+        <button id="btn-generate-reply" class="btn btn-primary">Generate Reply</button>
+      </div>
+
+      <div id="reply-output-card" class="card hidden">
+        <div class="card-head">
+          <h3>Suggested Reply</h3>
+        </div>
+        <textarea id="reply-output" rows="4"></textarea>
+        <div class="actions">
+          <button id="btn-copy-reply" class="btn btn-secondary">Copy</button>
+          <button id="btn-learn-reply-edit" class="btn btn-outline">Save Edit &amp; Learn</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- CALENDAR TAB -->
+    <section id="tab-calendar" class="tab-panel">
+      <div class="card">
+        <div class="card-head">
+          <h2>Content Calendar</h2>
+          <button id="btn-suggest-topics" class="btn btn-outline btn-sm">Suggest 5 Topics</button>
+        </div>
+        <div id="topics-output" class="notice hidden"></div>
+        <div id="calendar-list" class="calendar-list"></div>
+      </div>
+    </section>
+
+    <!-- SETTINGS & PROFILE TAB -->
+    <section id="tab-settings" class="tab-panel">
+      <div class="card">
+        <h2>Gemini API Settings</h2>
+        <p class="muted">Stored only in this browser's localStorage. Never committed to code.</p>
+        <label for="api-key-input">Gemini API Key</label>
+        <input id="api-key-input" type="password" placeholder="Paste your Gemini API key..." />
+
+        <label for="model-select">Model</label>
+        <select id="model-select">
+          <option value="gemini-2.5-flash">gemini-2.5-flash (Recommended · Fast &amp; Free Tier)</option>
+          <option value="gemini-2.5-pro">gemini-2.5-pro (Deeper reasoning)</option>
+          <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+        </select>
+
+        <div class="actions">
+          <button id="btn-save-settings" class="btn btn-primary">Save Settings</button>
+          <button id="btn-test-key" class="btn btn-secondary">Test Key</button>
+        </div>
+        <p id="settings-msg" class="muted"></p>
+      </div>
+
+      <div class="card">
+        <h2>Train Style from New Sample</h2>
+        <label for="learn-type">Sample Type</label>
+        <select id="learn-type">
+          <option value="post">My LinkedIn Post</option>
+          <option value="comment">My Comment</option>
+          <option value="reply">My Reply</option>
+        </select>
+        <label for="learn-text">Paste your writing sample</label>
+        <textarea id="learn-text" rows="4" placeholder="Paste a post, comment, or reply you wrote..."></textarea>
+        <button id="btn-learn-sample" class="btn btn-secondary">Learn &amp; Update Profile</button>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>Personal Writing Profile</h2>
+          <button id="btn-export-data" class="btn btn-outline btn-sm">Export JSON</button>
+        </div>
+        <pre id="profile-preview" class="profile-pre"></pre>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="post">Post</button>
+    <button class="nav-btn" data-tab="comment">Comment</button>
+    <button class="nav-btn" data-tab="reply">Reply</button>
+    <button class="nav-btn" data-tab="calendar">Calendar</button>
+    <button class="nav-btn" data-tab="settings">Profile</button>
+  </nav>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="./profile-data.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
